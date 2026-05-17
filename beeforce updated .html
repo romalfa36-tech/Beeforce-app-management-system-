@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BEE FORCE OS v3.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ══ TOKENS ══════════════════════════════════════════════════ */
+:root {
+  --honey:#F5A623; --amber:#FF8C00; --deep:#C97B1A;
+  --dk0:#080808; --dk1:#111111; --dk2:#191919; --dk3:#222222; --dk4:#2C2C2C;
+  --border:rgba(245,166,35,.14); --brite:rgba(245,166,35,.40);
+  --text:#F0E6D3; --muted:#8A7A66; --dim:#44382A;
+  --ok:#4CAF50; --err:#FF4444; --warn:#FF8C00; --info:#2196F3;
+  --nav-h:60px; --top-h:54px; --safe-b:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;}
+body{font-family:'Tajawal',sans-serif;background:var(--dk0);color:var(--text);direction:rtl;-webkit-font-smoothing:antialiased;}
+
+/* ══ LOGIN ════════════════════════════════════════════════════ */
+#login-screen{
+  position:fixed;inset:0;z-index:10000;background:var(--dk0);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;
+}
+.login-bee{font-size:52px;animation:fly 2s ease-in-out infinite;margin-bottom:10px;}
+.login-logo{font-family:'Bebas Neue',sans-serif;font-size:52px;letter-spacing:10px;color:var(--honey);text-shadow:0 0 40px rgba(245,166,35,.5);margin-bottom:6px;}
+.login-sub{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:3px;margin-bottom:30px;}
+.login-card{width:100%;max-width:360px;background:var(--dk1);border:1px solid var(--border);border-radius:20px;padding:26px;}
+.login-hint{font-size:10px;color:var(--dim);text-align:center;margin-top:14px;line-height:1.7;font-family:'Space Mono',monospace;}
+.login-err{color:var(--err);font-size:11px;text-align:center;margin-top:8px;display:none;}
+
+/* ══ SPLASH ══════════════════════════════════════════════════ */
+#splash{position:fixed;inset:0;z-index:9000;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .7s ease;}
+.sp-bee{font-size:52px;animation:fly 2s ease-in-out infinite;}
+.sp-logo{font-family:'Bebas Neue',sans-serif;font-size:clamp(48px,14vw,72px);letter-spacing:10px;color:var(--honey);text-shadow:0 0 50px rgba(245,166,35,.55);animation:glow 1.6s ease-in-out infinite;}
+.sp-bar{width:220px;height:3px;background:rgba(245,166,35,.12);border-radius:2px;overflow:hidden;}
+.sp-fill{height:100%;background:linear-gradient(90deg,var(--honey),var(--amber));animation:fill 2.3s ease forwards;}
+.sp-txt{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:3px;}
+@keyframes fly{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes glow{0%,100%{text-shadow:0 0 30px rgba(245,166,35,.3)}50%{text-shadow:0 0 70px rgba(245,166,35,.8)}}
+@keyframes fill{from{width:0}to{width:100%}}
+
+/* ══ APP SHELL ════════════════════════════════════════════════ */
+#app{display:flex;flex-direction:column;height:100dvh;opacity:0;transition:opacity .5s;}
+#app.on{opacity:1;}
+
+/* ══ TOPBAR ══════════════════════════════════════════════════ */
+#topbar{height:var(--top-h);background:var(--dk1);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0;position:sticky;top:0;z-index:100;}
+.top-brand{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;color:var(--honey);}
+.top-page{flex:1;font-size:14px;font-weight:700;}
+.top-clock{font-family:'Space Mono',monospace;font-size:11px;color:var(--honey);background:rgba(245,166,35,.08);border:1px solid var(--border);padding:4px 9px;border-radius:6px;}
+.top-user{display:flex;align-items:center;gap:6px;background:var(--dk3);border:1px solid var(--border);border-radius:10px;padding:4px 10px;cursor:pointer;}
+.top-user-name{font-size:11px;font-weight:700;color:var(--honey);}
+.top-user-role{font-size:9px;color:var(--muted);}
+.top-logout{font-size:10px;color:var(--err);background:none;border:none;cursor:pointer;font-weight:700;padding:4px 6px;}
+
+/* ══ SCROLL ══════════════════════════════════════════════════ */
+#scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:14px 12px calc(var(--nav-h) + var(--safe-b) + 14px);scroll-behavior:smooth;-webkit-overflow-scrolling:touch;}
+#scroll::-webkit-scrollbar{display:none;}
+
+/* ══ PAGES ════════════════════════════════════════════════════ */
+.page{display:none;}
+.page.on{display:block;animation:fadeUp .25s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ══ BOTTOM NAV ══════════════════════════════════════════════ */
+#nav{height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);background:var(--dk1);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:200;}
+.nav-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding:6px 2px;transition:all .2s;position:relative;color:var(--muted);-webkit-tap-highlight-color:transparent;border:none;background:none;}
+.nav-btn.active{color:var(--honey);}
+.nav-btn.active::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:2px;background:var(--honey);border-radius:0 0 3px 3px;}
+.nav-btn .nb-icon{font-size:20px;line-height:1;}
+.nav-btn .nb-lbl{font-size:9px;font-weight:700;letter-spacing:.3px;}
+.nb-dot{position:absolute;top:6px;right:12px;background:var(--honey);color:#000;font-size:8px;font-weight:900;min-width:14px;height:14px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;}
+
+/* ══ DRAWER ══════════════════════════════════════════════════ */
+#drawer-overlay{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s;}
+#drawer-overlay.open{opacity:1;pointer-events:all;}
+#drawer{position:fixed;bottom:0;left:0;right:0;z-index:301;background:var(--dk2);border-top:1px solid var(--brite);border-radius:20px 20px 0 0;padding:12px 16px calc(var(--nav-h) + var(--safe-b) + 8px);transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);}
+#drawer.open{transform:translateY(0);}
+.drawer-handle{width:36px;height:4px;background:var(--dk4);border-radius:2px;margin:0 auto 16px;}
+.drawer-title{font-size:11px;color:var(--muted);letter-spacing:2px;font-weight:700;margin-bottom:12px;}
+.drawer-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.drawer-item{background:var(--dk3);border:1px solid var(--border);border-radius:12px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:all .2s;font-size:11px;font-weight:700;color:var(--muted);}
+.drawer-item:active{background:rgba(245,166,35,.1);color:var(--honey);border-color:var(--honey);}
+.drawer-item .di-icon{font-size:24px;}
+
+/* ══ SECTION HEADER ══════════════════════════════════════════ */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.sh-left .title{font-size:16px;font-weight:800;}
+.sh-left .sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* ══ KPI ROW ══════════════════════════════════════════════════ */
+.kpi-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px;scroll-snap-type:x mandatory;}
+.kpi-row::-webkit-scrollbar{display:none;}
+.kpi-card{min-width:140px;background:var(--dk2);border:1px solid var(--border);border-radius:14px;padding:14px;flex-shrink:0;scroll-snap-align:start;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;right:0;width:60px;height:60px;background:radial-gradient(circle at top right,rgba(245,166,35,.1),transparent);}
+.kpi-lbl{font-size:10px;color:var(--muted);font-weight:700;line-height:1.3;}
+.kpi-val{font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--honey);line-height:1.1;margin:4px 0 6px;}
+.kpi-u{font-size:12px;color:var(--muted);}
+.kpi-ch{font-size:10px;font-weight:700;}
+.kpi-ch.up{color:var(--ok);}
+.kpi-ch.dn{color:var(--err);}
+.kpi-ico{position:absolute;left:10px;top:10px;font-size:22px;opacity:.25;}
+
+/* ══ PANEL ════════════════════════════════════════════════════ */
+.panel{background:var(--dk2);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:14px;}
+.ph{padding:13px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.ph-title{font-size:13px;font-weight:700;flex:1;}
+.ph-badge{font-size:9px;color:var(--honey);background:rgba(245,166,35,.1);border:1px solid rgba(245,166,35,.2);padding:2px 7px;border-radius:20px;font-family:'Space Mono',monospace;}
+.pb{padding:14px;}
+
+/* ══ ORDER CARDS ══════════════════════════════════════════════ */
+.order-card{background:var(--dk3);border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:10px;transition:border-color .2s;}
+.oc-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+.oc-num{font-family:'Space Mono',monospace;font-size:11px;color:var(--honey);}
+.oc-client{font-size:13px;font-weight:700;flex:1;}
+.oc-meta{display:flex;gap:8px;flex-wrap:wrap;}
+.oc-tag{font-size:10px;color:var(--muted);background:var(--dk4);padding:3px 8px;border-radius:6px;display:flex;align-items:center;gap:3px;}
+.oc-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px;flex-wrap:wrap;}
+.oc-val{font-size:14px;font-weight:800;color:var(--honey);}
+
+/* ══ BADGES ══════════════════════════════════════════════════ */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:800;}
+.b-new{background:rgba(33,150,243,.15);color:var(--info);}
+.b-prog{background:rgba(255,140,0,.15);color:var(--warn);}
+.b-done{background:rgba(76,175,80,.15);color:var(--ok);}
+.b-can{background:rgba(255,68,68,.15);color:var(--err);}
+.b-vip{background:rgba(245,166,35,.15);color:var(--honey);}
+
+/* ══ ACTION BUTTONS (delete/edit inline) ═════════════════════ */
+.del-btn{background:rgba(255,68,68,.08);color:var(--err);border:1px solid rgba(255,68,68,.2);padding:5px 10px;border-radius:7px;font-size:10px;font-weight:700;cursor:pointer;transition:all .2s;font-family:'Tajawal',sans-serif;flex-shrink:0;}
+.del-btn:active{background:var(--err);color:#fff;}
+
+/* ══ WORKER CARDS ════════════════════════════════════════════ */
+.worker-scroll{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;}
+.worker-scroll::-webkit-scrollbar{display:none;}
+.wcard{min-width:120px;background:var(--dk3);border:1px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center;flex-shrink:0;position:relative;}
+.wcard-del{position:absolute;top:6px;left:6px;background:rgba(255,68,68,.1);color:var(--err);border:none;border-radius:6px;font-size:10px;cursor:pointer;padding:2px 5px;}
+.wav{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--honey),var(--deep));display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#000;margin:0 auto 8px;}
+.wname{font-size:12px;font-weight:700;}
+.wrole{font-size:10px;color:var(--muted);margin:2px 0 4px;}
+.wuser{font-family:'Space Mono',monospace;font-size:9px;color:var(--honey);background:rgba(245,166,35,.08);padding:2px 6px;border-radius:4px;margin-bottom:4px;}
+.wst{display:flex;align-items:center;justify-content:center;gap:4px;font-size:9px;}
+.dot{width:6px;height:6px;border-radius:50%;}
+.d-on{background:var(--ok);box-shadow:0 0 4px var(--ok);}
+.d-busy{background:var(--warn);box-shadow:0 0 4px var(--warn);}
+.d-off{background:var(--dim);}
+
+/* ══ PROGRESS ════════════════════════════════════════════════ */
+.prog-wrap{margin-bottom:10px;}
+.prog-lbl{display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px;}
+.prog-lbl span:last-child{color:var(--honey);font-weight:800;}
+.prog-bar{height:6px;background:var(--dk4);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--deep),var(--honey));transition:width .8s ease;}
+
+/* ══ ACTIVITY ════════════════════════════════════════════════ */
+.act-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.act-item:last-child{border:none;}
+.act-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0;}
+.ad-honey{background:var(--honey);box-shadow:0 0 5px var(--honey);}
+.ad-ok{background:var(--ok);box-shadow:0 0 5px var(--ok);}
+.ad-err{background:var(--err);box-shadow:0 0 5px var(--err);}
+.ad-info{background:var(--info);box-shadow:0 0 5px var(--info);}
+.act-body{flex:1;}
+.act-txt{font-size:12px;}
+.act-txt strong{color:var(--honey);font-weight:800;}
+.act-time{font-size:10px;color:var(--dim);font-family:'Space Mono',monospace;margin-top:2px;}
+
+/* ══ INV ROWS ════════════════════════════════════════════════ */
+.inv-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.inv-row:last-child{border:none;}
+.inv-ico{font-size:22px;width:32px;text-align:center;flex-shrink:0;}
+.inv-info{flex:1;min-width:0;}
+.inv-name{font-size:12px;font-weight:700;}
+.inv-qty{font-size:10px;color:var(--muted);}
+.inv-mini{width:70px;flex-shrink:0;}
+
+/* ══ SCHEDULE ════════════════════════════════════════════════ */
+.sched-card{background:var(--dk3);border:1px solid var(--border);border-radius:12px;padding:13px;margin-bottom:10px;}
+.sched-day{font-size:10px;font-weight:800;color:var(--honey);letter-spacing:1px;margin-bottom:8px;}
+.shift{background:rgba(245,166,35,.07);border-right:3px solid var(--honey);border-radius:0 7px 7px 0;padding:7px 9px;margin-bottom:6px;}
+.shift.eve{border-color:var(--info);background:rgba(33,150,243,.07);}
+.shift-who{font-size:11px;font-weight:600;}
+.shift-t{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);margin-top:2px;}
+
+/* ══ STAT ROW ════════════════════════════════════════════════ */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-radius:12px;overflow:hidden;}
+.stat-cell{background:var(--dk2);padding:14px 8px;text-align:center;}
+.stat-val{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--honey);}
+.stat-lbl{font-size:10px;color:var(--muted);margin-top:2px;}
+
+/* ══ FORMS ════════════════════════════════════════════════════ */
+.frow{display:flex;flex-direction:column;gap:12px;}
+.fg{display:flex;flex-direction:column;gap:5px;}
+.flbl{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.8px;}
+.finp{background:var(--dk3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-family:'Tajawal',sans-serif;font-size:14px;width:100%;transition:border-color .2s;appearance:none;-webkit-appearance:none;}
+.finp:focus{outline:none;border-color:var(--honey);background:rgba(245,166,35,.04);}
+textarea.finp{resize:none;min-height:75px;}
+.finp::placeholder{color:var(--dim);}
+
+/* ══ BUTTONS ═════════════════════════════════════════════════ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border-radius:10px;border:none;cursor:pointer;font-family:'Tajawal',sans-serif;font-size:13px;font-weight:700;transition:all .2s;}
+.btn-honey{background:var(--honey);color:#000;}
+.btn-honey:active{background:var(--amber);transform:scale(.97);}
+.btn-ghost{background:transparent;border:1px solid var(--brite);color:var(--muted);}
+.btn-ghost:active{color:var(--honey);border-color:var(--honey);}
+.btn-full{width:100%;}
+.btn-sm{padding:7px 13px;font-size:11px;border-radius:8px;}
+
+/* ══ FAB ═════════════════════════════════════════════════════ */
+#fab{position:fixed;left:16px;bottom:calc(var(--nav-h) + var(--safe-b) + 14px);z-index:150;width:52px;height:52px;border-radius:50%;background:var(--honey);color:#000;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(245,166,35,.4);cursor:pointer;border:none;transition:transform .2s,box-shadow .2s;}
+#fab:active{transform:scale(.92);}
+
+/* ══ MODALS ══════════════════════════════════════════════════ */
+.mo-overlay{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;}
+.mo-overlay.open{opacity:1;pointer-events:all;}
+.mo-sheet{background:var(--dk2);border-top:1px solid var(--brite);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:90dvh;overflow-y:auto;transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);padding-bottom:calc(var(--safe-b)+8px);}
+.mo-overlay.open .mo-sheet{transform:translateY(0);}
+.mo-handle{width:36px;height:4px;background:var(--dk4);border-radius:2px;margin:12px auto 0;}
+.mo-head{padding:16px;display:flex;align-items:center;gap:10px;}
+.mo-title{font-size:15px;font-weight:800;flex:1;}
+.mo-close{font-size:18px;color:var(--muted);cursor:pointer;padding:4px;}
+.mo-body{padding:0 16px 16px;}
+.mo-foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;}
+
+/* ══ FINANCE CALC ════════════════════════════════════════════ */
+.fin-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px;}
+.fin-row:last-child{border:none;}
+.fin-row.total{padding-top:12px;font-size:14px;font-weight:800;}
+.fin-income{color:var(--ok);font-weight:800;font-family:'Space Mono',monospace;font-size:12px;}
+.fin-expense{color:var(--err);font-weight:800;font-family:'Space Mono',monospace;font-size:12px;}
+.fin-net{color:var(--honey);font-weight:800;font-family:'Bebas Neue',sans-serif;font-size:22px;}
+
+/* ══ EMPLOYEE TASK VIEW ══════════════════════════════════════ */
+.my-task-card{background:linear-gradient(135deg,rgba(245,166,35,.08),rgba(245,166,35,.03));border:1px solid var(--brite);border-radius:14px;padding:16px;margin-bottom:12px;}
+.my-task-title{font-size:15px;font-weight:800;color:var(--honey);margin-bottom:8px;}
+.my-task-body{font-size:13px;line-height:1.6;}
+
+/* ══ DIVIDER / UTILS ══════════════════════════════════════════ */
+.divider{height:1px;background:var(--border);margin:12px 0;}
+.mchart{display:flex;align-items:flex-end;gap:3px;height:44px;}
+.mbar{flex:1;background:rgba(245,166,35,.2);border-radius:3px 3px 0 0;}
+.mbar.t{background:var(--honey);}
+.mbar-lbl{display:flex;justify-content:space-between;font-size:8px;color:var(--dim);margin-top:4px;}
+.text-honey{color:var(--honey);}
+.text-muted{color:var(--muted);}
+.fw8{font-weight:800;}
+.mono{font-family:'Space Mono',monospace;}
+.mb12{margin-bottom:12px;}
+
+/* ══ TOASTS ══════════════════════════════════════════════════ */
+#toasts{position:fixed;top:calc(var(--top-h)+8px);left:50%;transform:translateX(-50%);z-index:9000;display:flex;flex-direction:column;align-items:center;gap:6px;width:calc(100% - 24px);max-width:380px;pointer-events:none;}
+.toast{background:var(--dk3);border:1px solid var(--brite);border-radius:12px;padding:11px 14px;display:flex;gap:8px;align-items:center;font-size:12px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.6);animation:toastIn .3s ease;pointer-events:all;}
+.toast.ok{border-color:rgba(76,175,80,.4);}
+.toast.err{border-color:rgba(255,68,68,.4);}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ══ EMPTY STATE ═════════════════════════════════════════════ */
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted);}
+.empty-state .e-icon{font-size:40px;margin-bottom:12px;}
+.empty-state .e-txt{font-size:13px;}
+
+/* ══ EXPENSE FORM ════════════════════════════════════════════ */
+.exp-row{display:flex;gap:8px;margin-bottom:8px;}
+.exp-row input{flex:1;}
+.exp-row .del-btn{padding:8px 10px;}
+</style>
+</head>
+<body>
+
+<!-- ════ LOGIN SCREEN ══════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-bee">📲</div>
+  <div class="login-logo">BEEFORCE</div>
+  <div class="login-sub">MANAGEMENT OS v3.0</div>
+  <div class="login-card">
+    <div class="frow">
+      <div class="fg"><div class="flbl">اسم المستخدم</div><input class="finp" id="l-user" placeholder="admin أو username الموظف" autocomplete="off"></div>
+      <div class="fg"><div class="flbl">كلمة المرور</div><input class="finp" id="l-pass" type="password" placeholder="••••••" autocomplete="off"></div>
+      <button class="btn btn-honey btn-full" onclick="doLogin()">🚀 دخول النظام</button>
+    </div>
+    <div class="login-err" id="login-err">❌ بيانات الدخول خاطئة</div>
+    <div class="login-hint">مدير النظام: <span style="color:var(--honey)">admin</span> / <span style="color:var(--honey)">admin123</span></div>
+  </div>
+</div>
+
+<!-- ════ SPLASH ═══════════════════════════════════════════════ -->
+<div id="splash" style="display:none;">
+  <div class="sp-bee">💻</div>
+  <div class="sp-logo">BEEFORCE</div>
+  <div class="sp-bar"><div class="sp-fill"></div></div>
+  <div class="sp-txt">LOADING SYSTEM v3.0...</div>
+</div>
+
+<!-- ════ APP ══════════════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="top-brand"> 🌎BF</div>
+    <div class="top-page" id="top-title">لوحة التحكم</div>
+    <div class="top-clock" id="clock">00:00</div>
+    <div class="top-user" id="top-user-info">
+      <div>
+        <div class="top-user-name" id="top-uname">—</div>
+        <div class="top-user-role" id="top-urole">—</div>
+      </div>
+    </div>
+    <button class="top-logout" onclick="doLogout()" title="خروج">↩</button>
+  </div>
+
+  <!-- SCROLL CONTENT -->
+  <div id="scroll">
+
+    <!-- ══ PAGE: DASHBOARD ══════════════════════════════════ -->
+    <div class="page on" id="p-dashboard">
+      <div class="kpi-row" id="dash-kpis"></div>
+      <div class="sh">
+        <div class="sh-left"><div class="title">آخر الطلبات</div></div>
+        <button class="btn btn-ghost btn-sm" onclick="goto('orders')">عرض الكل ←</button>
+      </div>
+      <div id="dash-recent"></div>
+      <div class="panel">
+        <div class="ph"><span>⚡</span><div class="ph-title">النشاط الأخير</div><span class="ph-badge">LIVE</span></div>
+        <div class="pb" id="activity-log">
+          <div class="act-item"><div class="act-dot ad-honey"></div><div class="act-body"><div class="act-txt">تم تشغيل <strong>BEE FORCE OS v3.0</strong></div><div class="act-time">الآن</div></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span>📊</span><div class="ph-title">أداء الأسبوع</div></div>
+        <div class="pb">
+          <div class="mchart">
+            <div class="mbar" style="height:60%"></div><div class="mbar" style="height:80%"></div>
+            <div class="mbar" style="height:45%"></div><div class="mbar" style="height:90%"></div>
+            <div class="mbar" style="height:70%"></div><div class="mbar" style="height:55%"></div>
+            <div class="mbar t" style="height:85%"></div>
+          </div>
+          <div class="mbar-lbl"><span>س</span><span>ح</span><span>إ</span><span>ث</span><span>ر</span><span>خ</span><span class="text-honey">ج</span></div>
+          <div class="divider"></div>
+          <div class="prog-wrap"><div class="prog-lbl"><span>نسبة الإنجاز</span><span id="completion-pct">0%</span></div><div class="prog-bar"><div class="prog-fill" id="completion-bar" style="width:0%"></div></div></div>
+          <div class="prog-wrap"><div class="prog-lbl"><span>هدف الإيرادات</span><span id="revenue-pct">0%</span></div><div class="prog-bar"><div class="prog-fill" id="revenue-bar" style="width:0%;background:linear-gradient(90deg,#1565C0,var(--info))"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: MY TASKS (Employee View) ══════════════════ -->
+    <div class="page" id="p-mytasks">
+      <div class="sh"><div class="sh-left"><div class="title">مهامي</div><div class="sub" id="emp-welcome">أهلاً بك </div></div></div>
+      <div id="my-tasks-container"></div>
+    </div>
+
+    <!-- ══ PAGE: ORDERS ═════════════════════════════════════ -->
+    <div class="page" id="p-orders">
+      <div class="sh">
+        <div class="sh-left"><div class="title">الطلبات</div><div class="sub" id="orders-sub"></div></div>
+        <button class="btn btn-honey btn-sm" id="add-order-btn" onclick="openModal('new-order')">+ طلب</button>
+      </div>
+      <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:12px;" id="order-filters">
+        <span class="badge b-prog" style="white-space:nowrap;cursor:pointer;padding:6px 12px;" onclick="filterOrders('جارٍ')">جارٍ</span>
+        <span class="badge b-new" style="white-space:nowrap;cursor:pointer;padding:6px 12px;" onclick="filterOrders('جديد')">جديد</span>
+        <span class="badge b-done" style="white-space:nowrap;cursor:pointer;padding:6px 12px;" onclick="filterOrders('منجز')">منجز</span>
+        <span class="badge b-can" style="white-space:nowrap;cursor:pointer;padding:6px 12px;" onclick="filterOrders('ملغي')">ملغي</span>
+        <span class="badge b-vip" style="white-space:nowrap;cursor:pointer;padding:6px 12px;" onclick="filterOrders(null)">الكل</span>
+      </div>
+      <div id="orders-list"></div>
+    </div>
+
+    <!-- ══ PAGE: CATERING ═══════════════════════════════════ -->
+    <div class="page" id="p-catering">
+      <div class="sh"><div class="sh-left"><div class="title">الكاتيرينج</div><div class="sub">القوائم والوجبات اليومية</div></div></div>
+      <div class="panel mb12">
+        <div class="ph"><span>📦</span><div class="ph-title">وجبات اليوم</div><span class="ph-badge">225 شخص</span></div>
+        <div class="pb">
+          <div class="inv-row"><div class="inv-ico">☀️</div><div class="inv-info"><div class="inv-name">إفطار — MBC Group</div><div class="inv-qty">120 شخص — 7:00 ص</div></div><span class="badge b-prog">جارٍ</span></div>
+          <div class="inv-row"><div class="inv-ico">🌤️</div><div class="inv-info"><div class="inv-name">غداء — شركة الراشد</div><div class="inv-qty">45 شخص — 12:30 م</div></div><span class="badge b-new">لاحقاً</span></div>
+          <div class="inv-row"><div class="inv-ico">🌙</div><div class="inv-info"><div class="inv-name">عشاء — روتانا</div><div class="inv-qty">60 شخص — 7:30 م</div></div><span class="badge b-new">لاحقاً</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span>🍽️</span><div class="ph-title">قوائم الطعام</div></div>
+        <div class="pb">
+          <div class="inv-row"><div class="inv-ico">🌅</div><div class="inv-info"><div class="inv-name">بريك الفجر</div><div class="inv-qty">إفطار — ⭐ 4.9</div></div><span class="fw8 text-honey">35 ر.س</span></div>
+          <div class="inv-row"><div class="inv-ico">☀️</div><div class="inv-info"><div class="inv-name">غداء بريميوم</div><div class="inv-qty">غداء — ⭐ 4.8</div></div><span class="fw8 text-honey">75 ر.س</span></div>
+          <div class="inv-row"><div class="inv-ico">🌙</div><div class="inv-info"><div class="inv-name">عشاء الإنتاج</div><div class="inv-qty">عشاء — ⭐ 4.7</div></div><span class="fw8 text-honey">65 ر.س</span></div>
+          <div class="inv-row"><div class="inv-ico">☕</div><div class="inv-info"><div class="inv-name">قهوة وضيافة</div><div class="inv-qty">ضيافة — ⭐ 5.0</div></div><span class="fw8 text-honey">20 ر.س</span></div>
+          <div class="inv-row"><div class="inv-ico">🎯</div><div class="inv-info"><div class="inv-name">باقة شاملة</div><div class="inv-qty">يومي — ⭐ 4.9</div></div><span class="fw8 text-honey">140 ر.س</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: TEAM ════════════════════════════════════════ -->
+    <div class="page" id="p-team">
+      <div class="sh">
+        <div class="sh-left"><div class="title">الفريق</div><div class="sub" id="team-sub"></div></div>
+        <button class="btn btn-honey btn-sm" id="add-emp-btn" onclick="openModal('add-emp')">+ موظف</button>
+      </div>
+      <div class="worker-scroll" id="team-cards"></div>
+      <div class="panel mb12">
+        <div class="ph"><span>📊</span><div class="ph-title">إحصائيات الشهر</div></div>
+        <div class="stat-row">
+          <div class="stat-cell"><div class="stat-val" id="stat-hours">0</div><div class="stat-lbl">ساعات عمل</div></div>
+          <div class="stat-cell"><div class="stat-val" id="stat-attend">96%</div><div class="stat-lbl">الحضور</div></div>
+          <div class="stat-cell"><div class="stat-val" id="stat-perf">4.7</div><div class="stat-lbl">الأداء</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span>📅</span><div class="ph-title">مهام الفريق</div></div>
+        <div class="pb" id="team-tasks-list"></div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: INVENTORY ══════════════════════════════════ -->
+    <div class="page" id="p-inventory">
+      <div class="sh"><div class="sh-left"><div class="title">المخزون</div><div class="sub">مواد الكاتيرينج والمعدات</div></div></div>
+      <div class="panel mb12">
+        <div class="ph"><span>🥘</span><div class="ph-title">المواد الغذائية</div></div>
+        <div class="pb">
+          <div class="inv-row"><div class="inv-ico">🍗</div><div class="inv-info"><div class="inv-name">دجاج طازج</div><div class="inv-qty">30 كجم — الحد الأدنى 20</div></div><div class="inv-mini"><div class="prog-bar"><div class="prog-fill" style="width:75%"></div></div></div></div>
+          <div class="inv-row"><div class="inv-ico">☕</div><div class="inv-info"><div class="inv-name">قهوة عربية ⚠️</div><div class="inv-qty">2 كجم — الحد الأدنى 5</div></div><div class="inv-mini"><div class="prog-bar"><div class="prog-fill" style="width:20%;background:linear-gradient(90deg,#b71c1c,var(--err))"></div></div></div></div>
+          <div class="inv-row"><div class="inv-ico">🥗</div><div class="inv-info"><div class="inv-name">خضروات طازجة</div><div class="inv-qty">50 كجم — كافٍ</div></div><div class="inv-mini"><div class="prog-bar"><div class="prog-fill" style="width:90%"></div></div></div></div>
+          <div class="inv-row"><div class="inv-ico">🫙</div><div class="inv-info"><div class="inv-name">بهارات جافة</div><div class="inv-qty">متوفر</div></div><div class="inv-mini"><div class="prog-bar"><div class="prog-fill" style="width:85%"></div></div></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span>🧰</span><div class="ph-title">المعدات والمستلزمات</div></div>
+        <div class="pb">
+          <div class="inv-row"><div class="inv-ico">🍽️</div><div class="inv-info"><div class="inv-name">أطباق وصحون</div><div class="inv-qty">500 قطعة</div></div><span class="badge b-done">كافٍ</span></div>
+          <div class="inv-row"><div class="inv-ico">🥄</div><div class="inv-info"><div class="inv-name">أدوات مائدة</div><div class="inv-qty">300 طقم</div></div><span class="badge b-done">كافٍ</span></div>
+          <div class="inv-row"><div class="inv-ico">🧻</div><div class="inv-info"><div class="inv-name">مناديل وأغطية</div><div class="inv-qty">50 كرتون — منخفض</div></div><span class="badge b-prog">للطلب</span></div>
+          <div class="inv-row"><div class="inv-ico">🔥</div><div class="inv-info"><div class="inv-name">غاز الطهي</div><div class="inv-qty">8 أسطوانات</div></div><span class="badge b-done">كافٍ</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: CLIENTS ════════════════════════════════════ -->
+    <div class="page" id="p-clients">
+      <div class="sh">
+        <div class="sh-left"><div class="title">العملاء</div><div class="sub" id="clients-sub"></div></div>
+        <button class="btn btn-honey btn-sm" id="add-client-btn" onclick="openModal('new-client')">+ عميل</button>
+      </div>
+      <div id="clients-list"></div>
+    </div>
+
+    <!-- ══ PAGE: FINANCE ════════════════════════════════════ -->
+    <div class="page" id="p-finance">
+      <div class="sh">
+        <div class="sh-left"><div class="title">المالية</div><div class="sub" id="finance-period">أبريل 2026</div></div>
+        <button class="btn btn-ghost btn-sm" onclick="downloadReport('finance')">📤 تصدير</button>
+      </div>
+      <!-- KPI CARDS -->
+      <div class="kpi-row" id="finance-kpis"></div>
+      <!-- INCOME vs EXPENSES -->
+      <div class="panel mb12">
+        <div class="ph"><span>📊</span><div class="ph-title">الحسابات التفصيلية</div><span class="ph-badge">AUTO CALC</span></div>
+        <div class="pb" id="finance-detail"></div>
+      </div>
+      <!-- EXPENSES BREAKDOWN -->
+      <div class="panel mb12">
+        <div class="ph"><span>📤</span><div class="ph-title">المصروفات</div>
+          <button class="btn btn-ghost btn-sm" style="font-size:10px;padding:4px 8px;" onclick="openModal('add-expense')">+ إضافة</button>
+        </div>
+        <div class="pb" id="expenses-breakdown"></div>
+      </div>
+      <!-- INVOICES -->
+      <div class="panel">
+        <div class="ph"><span>📥</span><div class="ph-title">الفواتير</div></div>
+        <div class="pb" id="invoices-list"></div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: UNITS ══════════════════════════════════════ -->
+    <div class="page" id="p-units">
+      <div class="sh"><div class="sh-left"><div class="title">الوحدات والمعدات</div><div class="sub">12 وحدة — 8 مُستخدمة</div></div></div>
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="kpi-lbl">إجمالي الوحدات</div><div class="kpi-val">12</div><div class="kpi-ch up">↑ 2 جديدة</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">مُستخدمة الآن</div><div class="kpi-val">8</div><div class="kpi-ch up">66%</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">متاحة</div><div class="kpi-val">3</div><div class="kpi-ch">للتأجير</div></div>
+        <div class="kpi-card"><div class="kpi-lbl">في الصيانة</div><div class="kpi-val">1</div><div class="kpi-ch dn">⚠️</div></div>
+      </div>
+      <div class="order-card"><div class="oc-top"><span class="oc-num mono">U-001</span><span class="oc-client">مطبخ متنقل</span><span class="badge b-prog">مُستخدمة</span></div><div class="oc-meta"><span class="oc-tag">📍 MBC الرياض</span><span class="oc-tag">📋 #BF-0038</span></div></div>
+      <div class="order-card"><div class="oc-top"><span class="oc-num mono">U-002</span><span class="oc-client">غرفة تبديل ملابس</span><span class="badge b-prog">مُستخدمة</span></div><div class="oc-meta"><span class="oc-tag">📍 MBC الرياض</span></div></div>
+      <div class="order-card"><div class="oc-top"><span class="oc-num mono">U-003</span><span class="oc-client">مكتب إنتاج</span><span class="badge b-prog">مُستخدمة</span></div><div class="oc-meta"><span class="oc-tag">📍 نيوم</span><span class="oc-tag">📋 #BF-0040</span></div></div>
+      <div class="order-card"><div class="oc-top"><span class="oc-num mono">U-004</span><span class="oc-client">مطبخ متنقل</span><span class="badge b-new">متاحة</span></div><div class="oc-meta"><span class="oc-tag">📍 المستودع</span></div><div class="oc-foot"><span></span><button class="btn btn-ghost btn-sm" onclick="toast('تم حجز U-004 ✅','ok')">حجز الآن</button></div></div>
+      <div class="order-card"><div class="oc-top"><span class="oc-num mono">U-005</span><span class="oc-client">غرفة الاستراحة</span><span class="badge b-can">صيانة</span></div><div class="oc-meta"><span class="oc-tag">🔧 جارٍ الإصلاح</span></div></div>
+    </div>
+
+    <!-- ══ PAGE: REPORTS ════════════════════════════════════ -->
+    <div class="page" id="p-reports">
+      <div class="sh">
+        <div class="sh-left"><div class="title">التقارير</div></div>
+        <button class="btn btn-ghost btn-sm" onclick="downloadReport('all')">📄 تحميل الكل</button>
+      </div>
+      <div class="panel mb12">
+        <div class="ph"><span>📈</span><div class="ph-title">الإيرادات الشهرية</div></div>
+        <div class="pb">
+          <div class="mchart" style="height:60px;">
+            <div class="mbar" style="height:50%"></div><div class="mbar" style="height:65%"></div>
+            <div class="mbar" style="height:55%"></div><div class="mbar t" style="height:80%"></div>
+          </div>
+          <div class="mbar-lbl"><span>يناير</span><span>فبراير</span><span>مارس</span><span class="text-honey">أبريل</span></div>
+        </div>
+      </div>
+      <div class="panel mb12">
+        <div class="ph"><span>⚡</span><div class="ph-title">مؤشرات الأداء</div></div>
+        <div class="pb" id="report-kpis">
+          <div class="prog-wrap"><div class="prog-lbl"><span>التسليم في الوقت</span><span>94%</span></div><div class="prog-bar"><div class="prog-fill" style="width:94%"></div></div></div>
+          <div class="prog-wrap"><div class="prog-lbl"><span>رضا العملاء</span><span>96%</span></div><div class="prog-bar"><div class="prog-fill" style="width:96%"></div></div></div>
+          <div class="prog-wrap"><div class="prog-lbl"><span>كفاءة الفريق</span><span>88%</span></div><div class="prog-bar"><div class="prog-fill" style="width:88%"></div></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span>🏆</span><div class="ph-title">أفضل العملاء</div></div>
+        <div class="pb" id="top-clients-report"></div>
+      </div>
+    </div>
+
+    <!-- ══ PAGE: SETTINGS ═══════════════════════════════════ -->
+    <div class="page" id="p-settings">
+      <div class="sh">
+        <div class="sh-left"><div class="title">الإعدادات</div></div>
+        <button class="btn btn-honey btn-sm" onclick="toast('تم حفظ الإعدادات ✅','ok')">💾 حفظ</button>
+      </div>
+      <div class="panel mb12">
+        <div class="ph"><span>🏢</span><div class="ph-title">معلومات الشركة</div></div>
+        <div class="pb">
+          <div class="frow">
+            <div class="fg"><div class="flbl">اسم الشركة</div><input class="finp" value="BEE FORCE"></div>
+            <div class="fg"><div class="flbl">الموقع</div><input class="finp" value="الرياض، المملكة العربية السعودية"></div>
+            <div class="fg"><div class="flbl">رقم الجوال</div><input class="finp" type="tel" value="+966 5X XXX XXXX"></div>
+            <div class="fg"><div class="flbl">البريد الإلكتروني</div><input class="finp" type="email" value="info@beeforce.sa"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span>👥</span><div class="ph-title">حسابات المستخدمين</div></div>
+        <div class="pb" id="users-list-settings"></div>
+      </div>
+    </div>
+
+  </div><!-- /scroll -->
+
+  <!-- FAB -->
+  <button id="fab" onclick="openModal('new-order')" title="طلب جديد">+</button>
+
+  <!-- BOTTOM NAV -->
+  <div id="nav">
+    <button class="nav-btn active" id="nav-dashboard" onclick="goto('dashboard',this)">
+      <span class="nb-icon">📊</span><span class="nb-lbl">الرئيسية</span>
+    </button>
+    <button class="nav-btn" id="nav-orders" onclick="goto('orders',this)">
+      <span class="nb-icon">📋</span><span class="nb-lbl">الطلبات</span>
+      <span class="nb-dot" id="orders-badge">0</span>
+    </button>
+    <button class="nav-btn" id="nav-catering" onclick="goto('catering',this)">
+      <span class="nb-icon">🍽️</span><span class="nb-lbl">الكاتيرينج</span>
+    </button>
+    <button class="nav-btn" id="nav-team" onclick="goto('team',this)">
+      <span class="nb-icon">👥</span><span class="nb-lbl">الفريق</span>
+    </button>
+    <button class="nav-btn" onclick="openDrawer()">
+      <span class="nb-icon">☰</span><span class="nb-lbl">المزيد</span>
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ════ DRAWER ═══════════════════════════════════════════════ -->
+<div id="drawer-overlay" onclick="closeDrawer()">
+  <div id="drawer" onclick="event.stopPropagation()">
+    <div class="drawer-handle"></div>
+    <div class="drawer-title">المزيد من الأقسام</div>
+    <div class="drawer-grid">
+      <div class="drawer-item" onclick="goto('inventory');closeDrawer()"><div class="di-icon">📦</div>المخزون</div>
+      <div class="drawer-item" onclick="goto('clients');closeDrawer()"><div class="di-icon">🤝</div>العملاء</div>
+      <div class="drawer-item" onclick="goto('finance');closeDrawer()"><div class="di-icon">💰</div>المالية</div>
+      <div class="drawer-item" onclick="goto('units');closeDrawer()"><div class="di-icon">🏗️</div>الوحدات</div>
+      <div class="drawer-item" onclick="goto('reports');closeDrawer()"><div class="di-icon">📈</div>التقارير</div>
+      <div class="drawer-item" onclick="goto('settings');closeDrawer()"><div class="di-icon">⚙️</div>الإعدادات</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: NEW ORDER ════════════════════════════════════ -->
+<div class="mo-overlay" id="mo-new-order">
+  <div class="mo-sheet">
+    <div class="mo-handle"></div>
+    <div class="mo-head"><span>📋</span><div class="mo-title">طلب جديد</div><div class="mo-close" onclick="closeModal('new-order')">✕</div></div>
+    <div class="mo-body">
+      <div class="frow">
+        <div class="fg"><div class="flbl">اسم العميل</div><input class="finp" id="o-client" placeholder="مثال: MBC Group"></div>
+        <div class="fg"><div class="flbl">نوع الخدمة</div>
+          <select class="finp" id="o-type"><option>كاتيرينج فقط</option><option>وحدات إنتاج فقط</option><option>كاتيرينج + وحدات</option></select>
+        </div>
+        <div class="fg"><div class="flbl">عدد الأشخاص</div><input class="finp" type="number" id="o-pax" placeholder="0"></div>
+        <div class="fg"><div class="flbl">تاريخ البدء</div><input class="finp" type="date" id="o-date"></div>
+        <div class="fg"><div class="flbl">الموقع</div><input class="finp" id="o-loc" placeholder="مثال: الرياض، العليا"></div>
+        <div class="fg"><div class="flbl">القيمة (ر.س)</div><input class="finp" type="number" id="o-val" placeholder="0"></div>
+        <div class="fg"><div class="flbl">الحالة</div>
+          <select class="finp" id="o-status"><option value="جديد">جديد</option><option value="جارٍ">جارٍ</option><option value="منجز">منجز</option><option value="ملغي">ملغي</option></select>
+        </div>
+        <div class="fg"><div class="flbl">ملاحظات</div><textarea class="finp" id="o-notes" placeholder="أي تفاصيل..."></textarea></div>
+      </div>
+    </div>
+    <div class="mo-foot">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('new-order')">إلغاء</button>
+      <button class="btn btn-honey" style="flex:2" onclick="submitOrder()">✅ إنشاء الطلب</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: ADD EMPLOYEE ═════════════════════════════════ -->
+<div class="mo-overlay" id="mo-add-emp">
+  <div class="mo-sheet">
+    <div class="mo-handle"></div>
+    <div class="mo-head"><span>👤</span><div class="mo-title">موظف جديد</div><div class="mo-close" onclick="closeModal('add-emp')">✕</div></div>
+    <div class="mo-body">
+      <div class="frow">
+        <div class="fg"><div class="flbl">الاسم الكامل</div><input class="finp" id="e-name" placeholder="اسم الموظف"></div>
+        <div class="fg"><div class="flbl">المسمى الوظيفي</div>
+          <select class="finp" id="e-role"><option>طاهي</option><option>مساعد طاهي</option><option>مشرف وحدات</option><option>سائق توصيل</option><option>فني معدات</option><option>مساعد كاتيرينج</option></select>
+        </div>
+        <div class="fg"><div class="flbl">رقم الجوال</div><input class="finp" id="e-phone" type="tel" placeholder="+966 5X XXX XXXX"></div>
+        <div class="fg"><div class="flbl">الراتب (ر.س)</div><input class="finp" type="number" id="e-salary" placeholder="0"></div>
+        <div class="fg"><div class="flbl">الحالة</div>
+          <select class="finp" id="e-status"><option value="d-on">نشط ✅</option><option value="d-busy">في مهمة ⚡</option><option value="d-off">إجازة 🌙</option></select>
+        </div>
+        <div class="fg"><div class="flbl">المهام الموكلة</div><textarea class="finp" id="e-tasks" placeholder="مثال: تجهيز بوفيه MBC الجمعة، فحص معدات U-01..."></textarea></div>
+        <div style="background:rgba(245,166,35,.06);border:1px solid var(--border);border-radius:12px;padding:14px;">
+          <div style="font-size:11px;font-weight:800;color:var(--honey);margin-bottom:10px;">🔐 بيانات تسجيل الدخول</div>
+          <div class="fg" style="margin-bottom:10px;"><div class="flbl">اسم المستخدم (username)</div><input class="finp" id="e-user" placeholder="مثال: khalid.m" autocomplete="off"></div>
+          <div class="fg"><div class="flbl">كلمة المرور</div><input class="finp" type="password" id="e-pass" placeholder="8 أحرف على الأقل" autocomplete="off"></div>
+        </div>
+      </div>
+    </div>
+    <div class="mo-foot">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('add-emp')">إلغاء</button>
+      <button class="btn btn-honey" style="flex:2" onclick="submitEmployee()">✅ إضافة الموظف</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: NEW CLIENT ════════════════════════════════════ -->
+<div class="mo-overlay" id="mo-new-client">
+  <div class="mo-sheet">
+    <div class="mo-handle"></div>
+    <div class="mo-head"><span>🤝</span><div class="mo-title">عميل جديد</div><div class="mo-close" onclick="closeModal('new-client')">✕</div></div>
+    <div class="mo-body">
+      <div class="frow">
+        <div class="fg"><div class="flbl">اسم الشركة / العميل</div><input class="finp" id="c-name" placeholder="مثال: روتانا ستوديوز"></div>
+        <div class="fg"><div class="flbl">القطاع</div><input class="finp" id="c-sector" placeholder="مثال: إنتاج تلفزيوني"></div>
+        <div class="fg"><div class="flbl">جهة التواصل</div><input class="finp" id="c-contact" placeholder="الاسم ورقم الجوال"></div>
+        <div class="fg"><div class="flbl">التصنيف</div>
+          <select class="finp" id="c-type"><option value="b-vip">VIP ⭐</option><option value="b-prog">منتظم 🌟</option><option value="b-new">جديد 🆕</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="mo-foot">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('new-client')">إلغاء</button>
+      <button class="btn btn-honey" style="flex:2" onclick="submitClient()">✅ إضافة العميل</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: ADD EXPENSE ══════════════════════════════════ -->
+<div class="mo-overlay" id="mo-add-expense">
+  <div class="mo-sheet">
+    <div class="mo-handle"></div>
+    <div class="mo-head"><span>💸</span><div class="mo-title">إضافة مصروف</div><div class="mo-close" onclick="closeModal('add-expense')">✕</div></div>
+    <div class="mo-body">
+      <div class="frow">
+        <div class="fg"><div class="flbl">البند</div><input class="finp" id="exp-name" placeholder="مثال: رواتب الموظفين"></div>
+        <div class="fg"><div class="flbl">المبلغ (ر.س)</div><input class="finp" type="number" id="exp-val" placeholder="0"></div>
+        <div class="fg"><div class="flbl">التصنيف</div>
+          <select class="finp" id="exp-cat">
+            <option>رواتب</option><option>مشتريات</option><option>نقل</option><option>صيانة</option><option>إيجار</option><option>أخرى</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="mo-foot">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('add-expense')">إلغاء</button>
+      <button class="btn btn-honey" style="flex:2" onclick="submitExpense()">✅ إضافة</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* ─────────────────────────────────────────────────────────
+   DATA STORE (persisted to localStorage)
+──────────────────────────────────────────────────────────── */
+function loadState() {
+  try {
+    const s = localStorage.getItem('bf_state_v3');
+    return s ? JSON.parse(s) : null;
+  } catch(e){ return null; }
+}
+function saveState() {
+  try { localStorage.setItem('bf_state_v3', JSON.stringify(state)); } catch(e){}
+}
+
+const defaultState = {
+  currentUser: null,
+  orders: [
+    { id:'BF-0041', client:'شركة الراشد', type:'كاتيرينج + وحدات', pax:45, date:'2026-04-11', location:'الرياض — العليا', val:12500, status:'جارٍ', notes:'' },
+    { id:'BF-0040', client:'نيوم ميديا', type:'وحدات إنتاج فقط', pax:20, date:'2026-04-10', location:'نيوم', val:8200, status:'جديد', notes:'' },
+    { id:'BF-0039', client:'روتانا ستوديوز', type:'كاتيرينج فقط', pax:60, date:'2026-04-09', location:'الرياض — الملقا', val:5800, status:'منجز', notes:'' },
+    { id:'BF-0038', client:'MBC Group', type:'كاتيرينج + وحدات', pax:120, date:'2026-04-08', location:'الرياض', val:22000, status:'منجز', notes:'' }
+  ],
+  team: [
+    { id:'T001', name:'خالد المطيري', role:'رئيس طهاة', phone:'+966 5X XXX 0001', salary:8500, status:'d-on', statusTxt:'نشط', tasks:'تجهيز بوفيه MBC الأسبوعي، الإشراف على فريق المطبخ', username:'khalid.m', password:'beeforce1' },
+    { id:'T002', name:'فهد العنزي', role:'مشرف وحدات', phone:'+966 5X XXX 0002', salary:7200, status:'d-on', statusTxt:'نشط', tasks:'فحص وحدة U-01 وU-02، تقرير الصيانة الأسبوعي', username:'fahad.a', password:'beeforce2' },
+    { id:'T003', name:'سالم القحطاني', role:'طاهي رئيسي', phone:'+966 5X XXX 0003', salary:6500, status:'d-busy', statusTxt:'مهمة', tasks:'تحضير وجبات غداء الراشد — 45 شخص', username:'salem.q', password:'beeforce3' },
+    { id:'T004', name:'محمد الدوسري', role:'سائق توصيل', phone:'+966 5X XXX 0004', salary:5000, status:'d-busy', statusTxt:'مهمة', tasks:'توصيل معدات لموقع نيوم — الرحلة 8 ص', username:'mohammed.d', password:'beeforce4' }
+  ],
+  clients: [
+    { id:'C001', name:'MBC Group', sector:'قناة تلفزيونية', contact:'أحمد البكر', type:'b-vip', ordersCount:12, total:148000 },
+    { id:'C002', name:'روتانا ستوديوز', sector:'إنتاج موسيقي', contact:'سارة الأمير', type:'b-vip', ordersCount:8, total:62400 },
+    { id:'C003', name:'شركة الراشد للإنتاج', sector:'إنتاج تلفزيوني', contact:'محمد الراشد', type:'b-prog', ordersCount:6, total:45000 },
+    { id:'C004', name:'نيوم ميديا', sector:'إعلام رقمي', contact:'ليلى النجار', type:'b-new', ordersCount:3, total:28200 }
+  ],
+  expenses: [
+    { id:'E001', name:'رواتب الموظفين', val:42000, cat:'رواتب' },
+    { id:'E002', name:'المواد والمشتريات', val:28000, cat:'مشتريات' },
+    { id:'E003', name:'النقل والمواصلات', val:12000, cat:'نقل' },
+    { id:'E004', name:'صيانة المعدات', val:7000, cat:'صيانة' }
+  ],
+  orderSeq: 42,
+  activityLog: [
+    { dot:'ad-honey', txt:'تم تشغيل <strong>BEE FORCE OS v3.0</strong>', time:'الآن' }
+  ]
+};
+
+let state = loadState() || JSON.parse(JSON.stringify(defaultState));
+state.currentUser = null; // always reset session on load
+
+/* ─────────────────────────────────────────────────────────
+   AUTH
+──────────────────────────────────────────────────────────── */
+function doLogin() {
+  const u = document.getElementById('l-user').value.trim();
+  const p = document.getElementById('l-pass').value;
+  const errEl = document.getElementById('login-err');
+  errEl.style.display = 'none';
+
+  // Admin check
+  if (u === 'admin' && p === 'admin123') {
+    state.currentUser = { username:'admin', name:'مدير النظام', role:'admin', roleLabel:'مدير' };
+    launchApp();
+    return;
+  }
+  // Employee check
+  const emp = state.team.find(m => m.username === u && m.password === p);
+  if (emp) {
+    state.currentUser = { username:emp.username, name:emp.name, role:'employee', roleLabel:emp.role, empId:emp.id };
+    launchApp();
+    return;
+  }
+  errEl.style.display = 'block';
+}
+
+function launchApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  const splash = document.getElementById('splash');
+  splash.style.display = 'flex';
+  splash.style.opacity = '1';
+  setTimeout(() => {
+    splash.style.opacity = '0';
+    setTimeout(() => {
+      splash.style.display = 'none';
+      document.getElementById('app').classList.add('on');
+      initApp();
+    }, 700);
+  }, 2200);
+}
+
+function doLogout() {
+  state.currentUser = null;
+  document.getElementById('app').classList.remove('on');
+  document.getElementById('l-user').value = '';
+  document.getElementById('l-pass').value = '';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function initApp() {
+  const cu = state.currentUser;
+  document.getElementById('top-uname').textContent = cu.name;
+  document.getElementById('top-urole').textContent = cu.roleLabel;
+
+  if (cu.role === 'employee') {
+    // Employee view: simplified nav
+    document.getElementById('nav-dashboard').style.display = 'none';
+    document.getElementById('nav-orders').style.display = 'none';
+    document.getElementById('nav-catering').style.display = 'none';
+    document.getElementById('nav-team').style.display = 'none';
+    document.getElementById('add-order-btn').style.display = 'none';
+    document.getElementById('add-emp-btn').style.display = 'none';
+    document.getElementById('add-client-btn').style.display = 'none';
+    document.getElementById('fab').style.display = 'none';
+    // Show my tasks page
+    goto('mytasks', null);
+    renderMyTasks();
+  } else {
+    // Admin view
+    document.getElementById('nav-dashboard').style.display = '';
+    document.getElementById('nav-orders').style.display = '';
+    document.getElementById('nav-catering').style.display = '';
+    document.getElementById('nav-team').style.display = '';
+    document.getElementById('add-order-btn').style.display = '';
+    document.getElementById('add-emp-btn').style.display = '';
+    document.getElementById('add-client-btn').style.display = '';
+    document.getElementById('fab').style.display = '';
+    renderAll();
+    setTimeout(() => toast('🐝 أهلاً بك في BEE FORCE OS v3.0','ok'), 300);
+    setTimeout(() => toast('⚠️ مخزون القهوة منخفض','warning'), 2000);
+  }
+}
+
+/* ─────────────────────────────────────────────────────────
+   EMPLOYEE VIEW
+──────────────────────────────────────────────────────────── */
+function renderMyTasks() {
+  const empId = state.currentUser.empId;
+  const emp = state.team.find(m => m.id === empId);
+  if (!emp) return;
+
+  document.getElementById('emp-welcome').textContent = `أهلاً يا ${emp.name} 🐝`;
+  const tasks = emp.tasks ? emp.tasks.split('\n').filter(t => t.trim()) : [];
+
+  let html = `
+    <div class="my-task-card">
+      <div class="my-task-title">📋 مهامك المُعيّنة</div>
+      ${tasks.length ? tasks.map(t => `
+        <div style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);">
+          <span style="color:var(--honey);flex-shrink:0;">◆</span>
+          <span class="my-task-body">${t}</span>
+        </div>`).join('') : '<div class="text-muted" style="font-size:12px;">لا توجد مهام معيّنة حالياً</div>'}
+    </div>
+    <div class="panel">
+      <div class="ph"><span>👤</span><div class="ph-title">بياناتك</div></div>
+      <div class="pb">
+        <div class="inv-row"><div class="inv-ico">💼</div><div class="inv-info"><div class="inv-name">${emp.role}</div><div class="inv-qty">المسمى الوظيفي</div></div></div>
+        <div class="inv-row"><div class="inv-ico">📱</div><div class="inv-info"><div class="inv-name">${emp.phone || '—'}</div><div class="inv-qty">رقم الجوال</div></div></div>
+        <div class="inv-row"><div class="inv-ico">🔑</div><div class="inv-info"><div class="inv-name">${emp.username}</div><div class="inv-qty">اسم المستخدم</div></div></div>
+        <div class="inv-row"><div class="inv-ico">💰</div><div class="inv-info"><div class="inv-name">${emp.salary ? emp.salary.toLocaleString() + ' ر.س' : '—'}</div><div class="inv-qty">الراتب الشهري</div></div></div>
+      </div>
+    </div>`;
+
+  document.getElementById('my-tasks-container').innerHTML = html;
+}
+
+/* ─────────────────────────────────────────────────────────
+   RENDER ALL (Admin)
+──────────────────────────────────────────────────────────── */
+function renderAll() {
+  renderDashboard();
+  renderOrders(null);
+  renderTeam();
+  renderClients();
+  renderFinance();
+  renderReports();
+  renderSettings();
+}
+
+/* ── DASHBOARD ───────────────────────────────────────────── */
+function renderDashboard() {
+  const totalRev = state.orders.reduce((s, o) => s + o.val, 0);
+  const activeOrders = state.orders.filter(o => o.status === 'جارٍ' || o.status === 'جديد').length;
+  const activeTeam = state.team.filter(m => m.status !== 'd-off').length;
+  const completedOrders = state.orders.filter(o => o.status === 'منجز').length;
+  const completionRate = state.orders.length ? Math.round((completedOrders / state.orders.length) * 100) : 0;
+  const totalExpenses = state.expenses.reduce((s, e) => s + e.val, 0);
+  const revenueGoal = 200000;
+  const revPct = Math.min(100, Math.round((totalRev / revenueGoal) * 100));
+
+  document.getElementById('dash-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-ico">📋</div><div class="kpi-lbl">الطلبات النشطة</div><div class="kpi-val">${activeOrders}</div><div class="kpi-ch up">↑ من ${state.orders.length} كلي</div></div>
+    <div class="kpi-card"><div class="kpi-ico">💰</div><div class="kpi-lbl">إجمالي الإيرادات</div><div class="kpi-val"><span class="kpi-u">ر.س</span>${(totalRev/1000).toFixed(0)}K</div><div class="kpi-ch up">↑ ${revPct}% من الهدف</div></div>
+    <div class="kpi-card"><div class="kpi-ico">👥</div><div class="kpi-lbl">الفريق النشط</div><div class="kpi-val">${activeTeam}</div><div class="kpi-ch">من ${state.team.length} إجمالاً</div></div>
+    <div class="kpi-card"><div class="kpi-ico">✅</div><div class="kpi-lbl">الطلبات المنجزة</div><div class="kpi-val">${completedOrders}</div><div class="kpi-ch up">${completionRate}% إنجاز</div></div>
+  `;
+
+  // Recent orders (last 3)
+  const recent = state.orders.slice(0, 3);
+  document.getElementById('dash-recent').innerHTML = recent.length ? recent.map(o => orderCardHTML(o, true)).join('') :
+    `<div class="empty-state"><div class="e-icon">📋</div><div class="e-txt">لا توجد طلبات بعد</div></div>`;
+
+  document.getElementById('orders-badge').textContent = state.orders.length;
+
+  // Progress bars
+  document.getElementById('completion-pct').textContent = completionRate + '%';
+  document.getElementById('completion-bar').style.width = completionRate + '%';
+  document.getElementById('revenue-pct').textContent = revPct + '%';
+  document.getElementById('revenue-bar').style.width = revPct + '%';
+
+  // Activity log
+  document.getElementById('activity-log').innerHTML = state.activityLog.slice(0, 6).map(a => `
+    <div class="act-item">
+      <div class="act-dot ${a.dot}"></div>
+      <div class="act-body"><div class="act-txt">${a.txt}</div><div class="act-time">${a.time}</div></div>
+    </div>`).join('');
+}
+
+/* ── ORDERS ──────────────────────────────────────────────── */
+let currentFilter = null;
+function filterOrders(status) { currentFilter = status; renderOrders(status); }
+function renderOrders(statusFilter) {
+  let filtered = statusFilter ? state.orders.filter(o => o.status === statusFilter) : state.orders;
+  document.getElementById('orders-sub').textContent = `${filtered.length} طلب${statusFilter ? ' — ' + statusFilter : ''}`;
+  document.getElementById('orders-list').innerHTML = filtered.length ?
+    filtered.map(o => orderCardHTML(o, false)).join('') :
+    `<div class="empty-state"><div class="e-icon">📭</div><div class="e-txt">لا توجد طلبات في هذه الفئة</div></div>`;
+}
+
+const statusMap = { 'جديد':'b-new', 'جارٍ':'b-prog', 'منجز':'b-done', 'ملغي':'b-can' };
+function orderCardHTML(o, compact) {
+  const badge = statusMap[o.status] || 'b-new';
+  const del = `<button class="del-btn" onclick="event.stopPropagation();deleteOrder('${o.id}')">🗑 حذف</button>`;
+  return `
+    <div class="order-card" onclick="toast('#${o.id} — ${o.client}','info')">
+      <div class="oc-top">
+        <span class="oc-num">#${o.id}</span>
+        <span class="oc-client">${o.client}</span>
+        <span class="badge ${badge}">${o.status}</span>
+        ${del}
+      </div>
+      <div class="oc-meta">
+        <span class="oc-tag">${typeIcon(o.type)} ${o.type}</span>
+        ${o.date ? `<span class="oc-tag">📅 ${o.date}</span>` : ''}
+        ${o.pax ? `<span class="oc-tag">👤 ${o.pax}</span>` : ''}
+        ${!compact && o.location ? `<span class="oc-tag">📍 ${o.location}</span>` : ''}
+      </div>
+      <div class="oc-foot">
+        <span class="oc-val">${o.val.toLocaleString()} ر.س</span>
+        ${!compact && o.notes ? `<span class="text-muted" style="font-size:10px;">${o.notes}</span>` : ''}
+      </div>
+    </div>`;
+}
+function typeIcon(t) {
+  if(t && t.includes('كاتيرينج') && t.includes('وحدات')) return '🍽️🏗️';
+  if(t && t.includes('كاتيرينج')) return '🍽️';
+  return '🏗️';
+}
+
+/* ── TEAM ────────────────────────────────────────────────── */
+function renderTeam() {
+  document.getElementById('team-sub').textContent = `${state.team.length} موظف`;
+  document.getElementById('stat-hours').textContent = state.team.length * 160;
+
+  document.getElementById('team-cards').innerHTML = state.team.map((m, i) => `
+    <div class="wcard">
+      <button class="wcard-del" onclick="deleteMember('${m.id}')">✕</button>
+      <div class="wav">${[...m.name][0]}</div>
+      <div class="wname">${m.name}</div>
+      <div class="wrole">${m.role}</div>
+      <div class="wuser">@${m.username}</div>
+      <div class="wst"><div class="dot ${m.status}"></div><span>${m.statusTxt}</span></div>
+    </div>`).join('');
+
+  document.getElementById('team-tasks-list').innerHTML = state.team.map(m => `
+    <div class="act-item">
+      <div class="act-dot ${m.status === 'd-on' ? 'ad-ok' : m.status === 'd-busy' ? 'ad-honey' : 'ad-info'}"></div>
+      <div class="act-body">
+        <div class="act-txt"><strong>${m.name}</strong> — ${m.role}</div>
+        <div class="act-time">${m.tasks || 'لا توجد مهام معيّنة'}</div>
+      </div>
+    </div>`).join('') || `<div class="empty-state"><div class="e-icon">👥</div><div class="e-txt">لا يوجد فريق بعد</div></div>`;
+}
+
+/* ── CLIENTS ─────────────────────────────────────────────── */
+function renderClients() {
+  document.getElementById('clients-sub').textContent = `${state.clients.length} عميل نشط`;
+  document.getElementById('clients-list').innerHTML = state.clients.length ?
+    state.clients.map(c => `
+      <div class="order-card">
+        <div class="oc-top">
+          <span class="oc-client">${c.name}</span>
+          <span class="badge ${c.type}">${c.type === 'b-vip' ? '⭐ VIP' : c.type === 'b-prog' ? '🌟 منتظم' : '🆕 جديد'}</span>
+          <button class="del-btn" onclick="deleteClient('${c.id}')">🗑 حذف</button>
+        </div>
+        <div class="oc-meta">
+          <span class="oc-tag">🏢 ${c.sector}</span>
+          <span class="oc-tag">📋 ${c.ordersCount} طلب</span>
+          <span class="oc-tag">👤 ${c.contact}</span>
+        </div>
+        <div class="oc-foot">
+          <span class="oc-val">${c.total.toLocaleString()} ر.س</span>
+        </div>
+      </div>`).join('') :
+    `<div class="empty-state"><div class="e-icon">🤝</div><div class="e-txt">لا يوجد عملاء بعد</div></div>`;
+}
+
+/* ── FINANCE ─────────────────────────────────────────────── */
+function renderFinance() {
+  const totalRevenue = state.orders.reduce((s, o) => s + o.val, 0);
+  const totalExpenses = state.expenses.reduce((s, e) => s + e.val, 0);
+  const netProfit = totalRevenue - totalExpenses;
+  const margin = totalRevenue > 0 ? Math.round((netProfit / totalRevenue) * 100) : 0;
+  const pendingOrders = state.orders.filter(o => o.status === 'جديد' || o.status === 'جارٍ');
+  const pendingVal = pendingOrders.reduce((s, o) => s + o.val, 0);
+  const completedOrders = state.orders.filter(o => o.status === 'منجز');
+  const collectedVal = completedOrders.reduce((s, o) => s + o.val, 0);
+
+  // KPIs
+  document.getElementById('finance-kpis').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-ico">💰</div><div class="kpi-lbl">إجمالي الإيرادات</div>
+      <div class="kpi-val"><span class="kpi-u">ر.س</span>${(totalRevenue/1000).toFixed(1)}K</div>
+      <div class="kpi-ch up">${completedOrders.length} طلب محصّل</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-ico">📤</div><div class="kpi-lbl">المصروفات</div>
+      <div class="kpi-val"><span class="kpi-u">ر.س</span>${(totalExpenses/1000).toFixed(1)}K</div>
+      <div class="kpi-ch dn">${state.expenses.length} بند</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-ico">📈</div><div class="kpi-lbl">صافي الربح</div>
+      <div class="kpi-val" style="color:${netProfit >= 0 ? 'var(--ok)' : 'var(--err)'}"><span class="kpi-u">ر.س</span>${Math.abs(netProfit/1000).toFixed(1)}K</div>
+      <div class="kpi-ch ${netProfit >= 0 ? 'up' : 'dn'}">${margin}% هامش</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-ico">⏳</div><div class="kpi-lbl">معلّق التحصيل</div>
+      <div class="kpi-val"><span class="kpi-u">ر.س</span>${(pendingVal/1000).toFixed(1)}K</div>
+      <div class="kpi-ch dn">⚠️ ${pendingOrders.length} طلب</div>
+    </div>`;
+
+  // Detail calc
+  document.getElementById('finance-detail').innerHTML = `
+    <div class="fin-row">
+      <span>📥 إجمالي قيمة الطلبات</span>
+      <span class="fin-income">+ ${totalRevenue.toLocaleString()} ر.س</span>
+    </div>
+    <div class="fin-row">
+      <span style="padding-right:16px;font-size:11px;color:var(--muted)">↳ طلبات محصّلة (${completedOrders.length})</span>
+      <span class="fin-income">+ ${collectedVal.toLocaleString()}</span>
+    </div>
+    <div class="fin-row">
+      <span style="padding-right:16px;font-size:11px;color:var(--muted)">↳ طلبات معلّقة (${pendingOrders.length})</span>
+      <span style="color:var(--warn);font-weight:800;font-family:'Space Mono',monospace;font-size:12px;">~ ${pendingVal.toLocaleString()}</span>
+    </div>
+    <div class="fin-row">
+      <span>📤 إجمالي المصروفات (${state.expenses.length} بند)</span>
+      <span class="fin-expense">- ${totalExpenses.toLocaleString()} ر.س</span>
+    </div>
+    <div class="divider"></div>
+    <div class="fin-row total">
+      <span>💰 صافي الربح التقديري</span>
+      <span class="fin-net" style="color:${netProfit >= 0 ? 'var(--ok)' : 'var(--err)'}">${netProfit >= 0 ? '+' : ''}${netProfit.toLocaleString()} ر.س</span>
+    </div>
+    <div class="fin-row">
+      <span style="font-size:11px;color:var(--muted)">هامش الربح</span>
+      <span style="color:var(--honey);font-weight:800;">${margin}%</span>
+    </div>`;
+
+  // Expenses breakdown
+  const expColors = ['var(--honey)', 'var(--info)', 'var(--ok)', '#9C27B0', 'var(--warn)', 'var(--err)'];
+  document.getElementById('expenses-breakdown').innerHTML = state.expenses.length ?
+    state.expenses.map((e, i) => {
+      const pct = totalExpenses > 0 ? Math.round((e.val / totalExpenses) * 100) : 0;
+      return `<div class="prog-wrap">
+        <div class="prog-lbl">
+          <span style="display:flex;align-items:center;gap:6px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:${expColors[i % expColors.length]};flex-shrink:0;"></span>
+            ${e.name} <span class="badge" style="background:rgba(255,255,255,.05);color:var(--muted);font-size:8px;">${e.cat}</span>
+            <button onclick="deleteExpense('${e.id}')" style="background:none;border:none;color:var(--err);cursor:pointer;font-size:10px;padding:0;">✕</button>
+          </span>
+          <span>${e.val.toLocaleString()} ر.س</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:linear-gradient(90deg,${expColors[i % expColors.length]}99,${expColors[i % expColors.length]})"></div></div>
+      </div>`;
+    }).join('') :
+    `<div class="empty-state"><div class="e-icon">💸</div><div class="e-txt">لا توجد مصروفات مسجّلة</div></div>`;
+
+  // Invoices list
+  document.getElementById('invoices-list').innerHTML = state.orders.slice(0, 6).map((o, i) => `
+    <div class="inv-row">
+      <div class="inv-ico">${o.status === 'منجز' ? '✅' : '⏳'}</div>
+      <div class="inv-info">
+        <div class="inv-name mono">INV-0${String(i+1).padStart(2,'0')}</div>
+        <div class="inv-qty">${o.client} — ${o.status}</div>
+      </div>
+      <span class="fw8 ${o.status === 'منجز' ? 'text-honey' : ''}" style="${o.status !== 'منجز' ? 'color:var(--warn)' : ''}">${o.val.toLocaleString()} ر.س</span>
+    </div>`).join('');
+}
+
+/* ── REPORTS ─────────────────────────────────────────────── */
+function renderReports() {
+  const sorted = [...state.clients].sort((a, b) => b.total - a.total).slice(0, 5);
+  const dotColors = ['ad-honey', 'ad-ok', 'ad-info', 'ad-err', 'ad-honey'];
+  document.getElementById('top-clients-report').innerHTML = sorted.map((c, i) => `
+    <div class="act-item">
+      <div class="act-dot ${dotColors[i]}"></div>
+      <div class="act-body">
+        <div class="act-txt fw8">${c.name}</div>
+        <div class="act-time">${c.total.toLocaleString()} ر.س — ${c.ordersCount} طلب</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ── SETTINGS ────────────────────────────────────────────── */
+function renderSettings() {
+  document.getElementById('users-list-settings').innerHTML = `
+    <div class="fin-row"><span class="fw8">admin</span><span class="badge b-vip">مدير النظام</span></div>
+    ${state.team.map(m => `
+    <div class="fin-row">
+      <span>
+        <div style="font-size:12px;font-weight:700;">${m.name}</div>
+        <div style="font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);">@${m.username}</div>
+      </span>
+      <span class="badge b-prog">${m.role}</span>
+    </div>`).join('')}`;
+}
+
+/* ─────────────────────────────────────────────────────────
+   CRUD OPERATIONS
+──────────────────────────────────────────────────────────── */
+
+// ORDERS
+function submitOrder() {
+  const client = document.getElementById('o-client').value.trim();
+  if (!client) { toast('⚠️ أدخل اسم العميل','err'); return; }
+  const val = parseFloat(document.getElementById('o-val').value) || 0;
+  const status = document.getElementById('o-status').value;
+  const newOrder = {
+    id: 'BF-0' + state.orderSeq++,
+    client,
+    type: document.getElementById('o-type').value,
+    pax: parseInt(document.getElementById('o-pax').value) || 0,
+    date: document.getElementById('o-date').value,
+    location: document.getElementById('o-loc').value,
+    val,
+    status,
+    notes: document.getElementById('o-notes').value
+  };
+  state.orders.unshift(newOrder);
+  // auto-add client if new
+  if (!state.clients.find(c => c.name === client)) {
+    state.clients.push({ id:'C'+Date.now(), name:client, sector:'—', contact:'—', type:'b-new', ordersCount:1, total:val });
+  }
+  logActivity('ad-honey', `طلب جديد من <strong>${client}</strong>`, 'الآن');
+  closeModal('new-order');
+  // reset form
+  ['o-client','o-pax','o-date','o-loc','o-val','o-notes'].forEach(id => document.getElementById(id).value = '');
+  saveState(); renderAll();
+  toast(`✅ تم إنشاء الطلب #${newOrder.id}`, 'ok');
+}
+
+function deleteOrder(id) {
+  const o = state.orders.find(x => x.id === id);
+  state.orders = state.orders.filter(x => x.id !== id);
+  if (o) logActivity('ad-err', `تم حذف الطلب <strong>#${id}</strong>`, 'الآن');
+  saveState(); renderAll();
+  toast(`🗑 تم حذف الطلب #${id}`, 'info');
+}
+
+// TEAM
+function submitEmployee() {
+  const name = document.getElementById('e-name').value.trim();
+  const username = document.getElementById('e-user').value.trim().toLowerCase().replace(/\s/g,'');
+  const password = document.getElementById('e-pass').value;
+  if (!name) { toast('⚠️ أدخل اسم الموظف','err'); return; }
+  if (!username) { toast('⚠️ أدخل اسم المستخدم','err'); return; }
+  if (password.length < 4) { toast('⚠️ كلمة المرور قصيرة جداً (4 أحرف على الأقل)','err'); return; }
+  if (state.team.find(m => m.username === username)) { toast('❌ اسم المستخدم مستخدم بالفعل','err'); return; }
+  if (username === 'admin') { toast('❌ لا يمكن استخدام اسم المستخدم admin','err'); return; }
+
+  const statusVal = document.getElementById('e-status').value;
+  const statusTxtMap = { 'd-on':'نشط', 'd-busy':'مهمة', 'd-off':'إجازة' };
+  const newMember = {
+    id: 'T' + Date.now(),
+    name,
+    role: document.getElementById('e-role').value,
+    phone: document.getElementById('e-phone').value,
+    salary: parseFloat(document.getElementById('e-salary').value) || 0,
+    status: statusVal,
+    statusTxt: statusTxtMap[statusVal],
+    tasks: document.getElementById('e-tasks').value,
+    username,
+    password
+  };
+  state.team.push(newMember);
+  logActivity('ad-ok', `انضم <strong>${name}</strong> للفريق`, 'الآن');
+  closeModal('add-emp');
+  ['e-name','e-phone','e-salary','e-tasks','e-user','e-pass'].forEach(id => document.getElementById(id).value = '');
+  saveState(); renderAll(); renderSettings();
+  toast(`✅ تمت إضافة الموظف — ${username} / ${password}`, 'ok');
+}
+
+function deleteMember(id) {
+  const m = state.team.find(x => x.id === id);
+  state.team = state.team.filter(x => x.id !== id);
+  if (m) logActivity('ad-err', `تم إزالة <strong>${m.name}</strong>`, 'الآن');
+  saveState(); renderAll(); renderSettings();
+  toast('🗑 تم حذف الموظف', 'info');
+}
+
+// CLIENTS
+function submitClient() {
+  const name = document.getElementById('c-name').value.trim();
+  if (!name) { toast('⚠️ أدخل اسم العميل','err'); return; }
+  const newClient = {
+    id: 'C' + Date.now(),
+    name,
+    sector: document.getElementById('c-sector').value,
+    contact: document.getElementById('c-contact').value,
+    type: document.getElementById('c-type').value,
+    ordersCount: 0,
+    total: 0
+  };
+  state.clients.unshift(newClient);
+  logActivity('ad-info', `عميل جديد <strong>${name}</strong>`, 'الآن');
+  closeModal('new-client');
+  ['c-name','c-sector','c-contact'].forEach(id => document.getElementById(id).value = '');
+  saveState(); renderAll();
+  toast('✅ تمت إضافة العميل', 'ok');
+}
+
+function deleteClient(id) {
+  const c = state.clients.find(x => x.id === id);
+  state.clients = state.clients.filter(x => x.id !== id);
+  saveState(); renderAll();
+  toast(`🗑 تم حذف العميل ${c ? c.name : ''}`, 'info');
+}
+
+// EXPENSES
+function submitExpense() {
+  const name = document.getElementById('exp-name').value.trim();
+  const val = parseFloat(document.getElementById('exp-val').value);
+  if (!name || !val) { toast('⚠️ أكمل البيانات','err'); return; }
+  state.expenses.push({
+    id: 'E' + Date.now(),
+    name,
+    val,
+    cat: document.getElementById('exp-cat').value
+  });
+  closeModal('add-expense');
+  ['exp-name','exp-val'].forEach(id => document.getElementById(id).value = '');
+  saveState(); renderFinance();
+  toast('✅ تم تسجيل المصروف', 'ok');
+}
+
+function deleteExpense(id) {
+  state.expenses = state.expenses.filter(e => e.id !== id);
+  saveState(); renderFinance();
+  toast('🗑 تم حذف بند المصروف', 'info');
+}
+
+/* ─────────────────────────────────────────────────────────
+   EXPORT / DOWNLOAD REPORTS
+──────────────────────────────────────────────────────────── */
+function downloadReport(type) {
+  let csv = '';
+  let filename = 'beeforce_report.csv';
+
+  if (type === 'finance') {
+    const totalRev = state.orders.reduce((s, o) => s + o.val, 0);
+    const totalExp = state.expenses.reduce((s, e) => s + e.val, 0);
+    csv  = 'BEE FORCE - تقرير مالي\n';
+    csv += `التاريخ,${new Date().toLocaleDateString('ar-SA')}\n\n`;
+    csv += 'الطلبات\n';
+    csv += 'ID,العميل,النوع,القيمة,الحالة,التاريخ\n';
+    state.orders.forEach(o => { csv += `${o.id},${o.client},${o.type},${o.val},${o.status},${o.date}\n`; });
+    csv += `\nإجمالي الإيرادات,${totalRev}\n\n`;
+    csv += 'المصروفات\n';
+    csv += 'البند,التصنيف,المبلغ\n';
+    state.expenses.forEach(e => { csv += `${e.name},${e.cat},${e.val}\n`; });
+    csv += `\nإجمالي المصروفات,${totalExp}\n`;
+    csv += `صافي الربح,${totalRev - totalExp}\n`;
+    filename = 'beeforce_finance.csv';
+
+  } else if (type === 'all') {
+    csv  = 'BEE FORCE - تقرير شامل\n\n';
+    csv += 'الطلبات\n';
+    csv += 'ID,العميل,النوع,القيمة,الحالة\n';
+    state.orders.forEach(o => { csv += `${o.id},${o.client},${o.type},${o.val},${o.status}\n`; });
+    csv += '\nالعملاء\n';
+    csv += 'الاسم,القطاع,عدد الطلبات,الإجمالي\n';
+    state.clients.forEach(c => { csv += `${c.name},${c.sector},${c.ordersCount},${c.total}\n`; });
+    csv += '\nالفريق\n';
+    csv += 'الاسم,الوظيفة,الحالة,الراتب\n';
+    state.team.forEach(m => { csv += `${m.name},${m.role},${m.statusTxt},${m.salary}\n`; });
+    filename = 'beeforce_full_report.csv';
+  }
+
+  const blob = new Blob(['\uFEFF' + csv], { type:'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('📥 جاري تحميل التقرير...', 'ok');
+}
+
+/* ─────────────────────────────────────────────────────────
+   UI HELPERS
+──────────────────────────────────────────────────────────── */
+const pageTitles = {
+  dashboard:'لوحة التحكم', mytasks:'مهامي', orders:'الطلبات',
+  catering:'الكاتيرينج', team:'الفريق', inventory:'المخزون',
+  clients:'العملاء', finance:'المالية', units:'الوحدات',
+  reports:'التقارير', settings:'الإعدادات'
+};
+let current = 'dashboard';
+
+function goto(page, btn) {
+  if (document.getElementById('p-' + current)) document.getElementById('p-' + current).classList.remove('on');
+  if (document.getElementById('p-' + page)) document.getElementById('p-' + page).classList.add('on');
+  document.getElementById('scroll').scrollTo(0, 0);
+  document.getElementById('top-title').textContent = pageTitles[page] || page;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  current = page;
+}
+
+function openDrawer() {
+  document.getElementById('drawer-overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer() {
+  document.getElementById('drawer-overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+
+function openModal(id) { document.getElementById('mo-' + id).classList.add('open'); }
+function closeModal(id) { document.getElementById('mo-' + id).classList.remove('open'); }
+document.querySelectorAll('.mo-overlay').forEach(o =>
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+function logActivity(dot, txt, time) {
+  state.activityLog.unshift({ dot, txt, time });
+  if (state.activityLog.length > 20) state.activityLog.pop();
+}
+
+const toastIcons = { ok:'✅', err:'❌', info:'ℹ️', warning:'⚠️' };
+function toast(msg, type = 'info') {
+  const c = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type === 'ok' ? 'ok' : type === 'err' ? 'err' : '');
+  el.innerHTML = `<span>${toastIcons[type] || 'ℹ️'}</span><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(() => {
+    el.style.cssText = 'opacity:0;transform:translateY(-6px);transition:all .3s';
+    setTimeout(() => el.remove(), 300);
+  }, 3200);
+}
+
+/* ── CLOCK ───────────────────────────────────────────────── */
+function tick() {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+}
+setInterval(tick, 10000); tick();
+
+/* Enter key on login */
+document.getElementById('l-pass').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+document.getElementById('l-user').addEventListener('keydown', e => { if(e.key === 'Enter') document.getElementById('l-pass').focus(); });
+</script>
+</body>
+</html>
